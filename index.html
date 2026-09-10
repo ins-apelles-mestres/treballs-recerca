@@ -83,6 +83,10 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="3"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="16" cy="8" r="1.5" fill="currentColor"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="16" cy="16" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
             Sorpresa
           </button>
+          <button id="btn-propostes" class="btn-propostes" title="Propostes de temes de recerca fetes pel professorat">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Propostes de TR
+          </button>
         </div>
       </div>
       <div class="recents-scroll" id="recents-scroll">
@@ -183,7 +187,22 @@
     </div>
   </div>
 
+  <div id="proposta-modal" hidden>
+    <div class="proposta-modal-fons"></div>
+    <div class="proposta-modal-finestra" role="dialog" aria-label="Proposta de treball de recerca">
+      <div class="proposta-modal-cap">
+        <span class="proposta-modal-titol" id="proposta-modal-titol">Proposta</span>
+        <div class="proposta-modal-btns">
+          <a id="proposta-modal-baixa" class="proposta-modal-accio" href="#" target="_blank" rel="noopener">⬇ Descarregar</a>
+          <button id="proposta-modal-fs" class="proposta-modal-accio" type="button">⛶ Pantalla completa</button>
+          <button id="proposta-modal-tancar" class="proposta-modal-accio" type="button">✕ Tancar</button>
+        </div>
+      </div>
+      <iframe id="proposta-modal-iframe" class="proposta-modal-iframe" allow="fullscreen" allowfullscreen></iframe>
+    </div>
   </div>
+
+  </div> <!-- fi contingut-principal -->
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>

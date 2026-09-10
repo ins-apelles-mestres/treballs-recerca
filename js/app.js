@@ -86,10 +86,12 @@ function obrirPDF(pdfUrl, titol, autor, tutor) {
     paraulesClau:'Paraules Clau',
     imatgePortada:'Imatge portada',
     ambit:       'Àmbit',
+    proposta:    'Propostes TR',
   };
   // ─────────────────────────────────────────────────────────────────────────────
 
   let dades = [];
+  let propostes = [];
   let dadsFiltrades = [];
   let vistActual = 'cards';
   let ordenCol = null;
@@ -122,7 +124,7 @@ function obrirPDF(pdfUrl, titol, autor, tutor) {
       idx[clau] = i;
     });
 
-    return files.slice(1).map(cels => ({
+    const totes = files.slice(1).map(cels => ({
       titol:        cel(cels, idx.titol),
       autor:        cel(cels, idx.autor),
       tutor:        cel(cels, idx.tutor),
@@ -134,7 +136,13 @@ function obrirPDF(pdfUrl, titol, autor, tutor) {
       paraulesClau: cel(cels, idx.paraulesClau),
       imatgePortada:cel(cels, idx.imatgePortada),
       ambit:        cel(cels, idx.ambit),
-    })).filter(t => t.titol);
+      proposta:     cel(cels, idx.proposta),
+    }));
+
+    // Les propostes de TR (columna O) són independents del treball de cada fila
+    propostes = [...new Set(totes.map(r => r.proposta).filter(Boolean))];
+
+    return totes.filter(t => t.titol);
   }
 
   function parseCSVComplet(text) {
@@ -222,6 +230,70 @@ function obrirPDF(pdfUrl, titol, autor, tutor) {
     renderScrollRecents(llista, 'No hi ha treballs destacats ni premiats.');
   }
 
+  // ─── PROPOSTES DE TR ─────────────────────────────────────────────────────────
+
+  function renderPropostes() {
+    const cont = document.getElementById('recents-scroll');
+    if (!propostes.length) {
+      cont.innerHTML = `<p class="loading">Encara no hi ha propostes de treball de recerca publicades.</p>`;
+      return;
+    }
+    cont.innerHTML = propostes.map((url, i) => htmlProposta(url, i + 1)).join('');
+  }
+
+  function htmlProposta(url, num) {
+    const id = extractDriveId(url);
+    const thumb  = id ? `https://drive.google.com/thumbnail?id=${id}&sz=w400` : null;
+    const baixar = id ? `https://drive.google.com/uc?export=download&id=${id}` : url;
+
+    const portada = thumb
+      ? `<div class="proposta-portada">
+           <img src="${thumb}" alt="Proposta ${num}" loading="lazy"
+                onerror="this.closest('.proposta-portada').classList.add('proposta-portada--error')">
+         </div>`
+      : `<div class="proposta-portada proposta-portada--error"></div>`;
+
+    return `
+      <article class="card proposta-card">
+        ${portada}
+        <div class="card-cos">
+          <h3 class="card-titol">Proposta ${num}</h3>
+          <div class="proposta-accions">
+            <button class="btn-pdf" type="button" data-proposta-url="${escHtml(url)}" data-proposta-num="${num}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+              Pantalla completa
+            </button>
+            <a class="btn-pdf btn-pdf--secundari" href="${escHtml(baixar)}" target="_blank" rel="noopener">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Descarregar
+            </a>
+          </div>
+        </div>
+      </article>`;
+  }
+
+  // ─── VISOR MODAL DE PROPOSTA ─────────────────────────────────────────────────
+
+  function obrirPropostaModal(url, num) {
+    const id  = extractDriveId(url);
+    const src = id
+      ? `https://drive.google.com/file/d/${id}/preview`
+      : `https://docs.google.com/viewer?url=${encodeURIComponent(url)}&embedded=true`;
+    document.getElementById('proposta-modal-iframe').src = src;
+    document.getElementById('proposta-modal-titol').textContent = num ? `Proposta ${num}` : 'Proposta';
+    document.getElementById('proposta-modal-baixa').href =
+      id ? `https://drive.google.com/uc?export=download&id=${id}` : url;
+    document.getElementById('proposta-modal').hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+
+  function tancarPropostaModal() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    document.getElementById('proposta-modal').hidden = true;
+    document.getElementById('proposta-modal-iframe').src = 'about:blank';
+    document.body.style.overflow = '';
+  }
+
   function renderScrollRecents(llista, missatgeBuit) {
     const cont = document.getElementById('recents-scroll');
     if (llista.length === 0) {
@@ -232,15 +304,38 @@ function obrirPDF(pdfUrl, titol, autor, tutor) {
   }
 
   function setupToggleRecents() {
-    document.getElementById('btn-recents').addEventListener('click', () => {
-      document.getElementById('btn-recents').classList.add('actiu');
-      document.getElementById('btn-destacats-sec').classList.remove('actiu');
-      renderRecents();
+    const tabs = {
+      'btn-destacats-sec': renderDestacats,
+      'btn-recents':       renderRecents,
+      'btn-propostes':     renderPropostes,
+    };
+    Object.entries(tabs).forEach(([id, render]) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.addEventListener('click', () => {
+        Object.keys(tabs).forEach(k => {
+          const b = document.getElementById(k);
+          if (b) b.classList.toggle('actiu', k === id);
+        });
+        document.getElementById('btn-sorpresa').hidden = (id === 'btn-propostes');
+        render();
+      });
     });
-    document.getElementById('btn-destacats-sec').addEventListener('click', () => {
-      document.getElementById('btn-destacats-sec').classList.add('actiu');
-      document.getElementById('btn-recents').classList.remove('actiu');
-      renderDestacats();
+
+    document.getElementById('proposta-modal-tancar').addEventListener('click', tancarPropostaModal);
+    document.querySelector('.proposta-modal-fons').addEventListener('click', tancarPropostaModal);
+    document.getElementById('proposta-modal-fs').addEventListener('click', () => {
+      const f = document.querySelector('.proposta-modal-finestra');
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (f.requestFullscreen) f.requestFullscreen();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !document.getElementById('proposta-modal').hidden) tancarPropostaModal();
+    });
+    document.addEventListener('click', e => {
+      const btn = e.target.closest('[data-proposta-url]');
+      if (!btn) return;
+      obrirPropostaModal(btn.dataset.propostaUrl, btn.dataset.propostaNum);
     });
   }
 
