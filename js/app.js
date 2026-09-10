@@ -243,8 +243,7 @@ function obrirPDF(pdfUrl, titol, autor, tutor) {
 
   function htmlProposta(url, num) {
     const id = extractDriveId(url);
-    const thumb  = id ? `https://drive.google.com/thumbnail?id=${id}&sz=w400` : null;
-    const baixar = id ? `https://drive.google.com/uc?export=download&id=${id}` : url;
+    const thumb = id ? `https://drive.google.com/thumbnail?id=${id}&sz=w400` : null;
 
     const portada = thumb
       ? `<div class="proposta-portada">
@@ -261,12 +260,8 @@ function obrirPDF(pdfUrl, titol, autor, tutor) {
           <div class="proposta-accions">
             <button class="btn-pdf" type="button" data-proposta-url="${escHtml(url)}" data-proposta-num="${num}">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-              Pantalla completa
+              Veure la proposta
             </button>
-            <a class="btn-pdf btn-pdf--secundari" href="${escHtml(baixar)}" target="_blank" rel="noopener">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Descarregar
-            </a>
           </div>
         </div>
       </article>`;
@@ -281,8 +276,6 @@ function obrirPDF(pdfUrl, titol, autor, tutor) {
       : `https://docs.google.com/viewer?url=${encodeURIComponent(url)}&embedded=true`;
     document.getElementById('proposta-modal-iframe').src = src;
     document.getElementById('proposta-modal-titol').textContent = num ? `Proposta ${num}` : 'Proposta';
-    document.getElementById('proposta-modal-baixa').href =
-      id ? `https://drive.google.com/uc?export=download&id=${id}` : url;
     document.getElementById('proposta-modal').hidden = false;
     document.body.style.overflow = 'hidden';
   }
